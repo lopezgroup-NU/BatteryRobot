@@ -1188,6 +1188,43 @@
       "ik_soln": 0,
       "reference": false,
       "linked_parent_name": null
+    },
+    "heatplate_dropcast": {
+      "type": "Grid",
+      "tool": 1,
+      "counts": [
+        -59,
+        36100,
+        19957,
+        9850
+      ],
+      "ik_soln": 0,
+      "reference": false,
+      "linked_parent_name": null,
+      "rotation": 0.0,
+      "n": [
+        4,
+        8,
+        1
+      ],
+      "pitch": [
+        6,
+        6,
+        0.0
+      ]
+    },
+    "heatplate_dropcast_item_copy": {
+      "type": "Location",
+      "tool": 1,
+      "counts": [
+        58,
+        38157,
+        26896,
+        12650
+      ],
+      "ik_soln": 0,
+      "reference": false,
+      "linked_parent_name": null
     }
   },
   "sim_inputs": {

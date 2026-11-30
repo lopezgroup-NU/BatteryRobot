@@ -812,6 +812,26 @@ class BatteryRobot(NorthC9):
         self.delay(1)
         self.goto_safe(dropcast_aspirate)
         self.home_pump(pump_id)
+
+    def dot_dropcast(self, position, volume = 0.5, pump_id = 3):
+        self.goto_safe(position)
+
+        pos_cts = self.get_robot_positions()
+        pos_xyz = list(self.n9_fk(pos_cts[0], pos_cts[1], pos_cts[2]))
+        pos_xyz.pop()
+        z = self.counts_to_mm(3, pos_cts[3])
+        pos_xyz.append(z)
+        print(pos_xyz)
+        self.move_z(pos_xyz[2]-0.9, vel=5)
+
+        self.delay(0.1)
+        self.dispense_ml(pump_id, volume)
+        self.delay(0.5)
+
+        
+        self.delay(1)
+        self.goto_safe(dropcast_aspirate)
+        self.home_pump(pump_id)
             #self.pump_helper(length=1250/num_steps, draw=True, pump_address=3,suppress=True) 
 
     def star_dropcast_prep(self, pump_id = 3, empty_pipette = False):
@@ -999,15 +1019,16 @@ class BatteryRobot(NorthC9):
             value = action[2]
             sub_setting = action[3]
             print(action)
-            if location[0] == 'd':
-                print(ord(location[1]))
-                col_ind = 2-(ord(location[1]) - 65 )
-                row_ind = int(location[2])-1
-                num_loc = col_ind*6 + row_ind
-            elif location[0] == 's':
-                col_ind = 5-(ord(location[1]) - 65 ) #we're using ASCII here to convert letters to numbers. 'A' = 65, and is on the left
-                row_ind = int(location[2])-1
-                num_loc = col_ind*5 + row_ind
+            if location != "" and location != '':
+                if location[0] == 'd':
+                    print(ord(location[1]))
+                    col_ind = 2-(ord(location[1]) - 65 )
+                    row_ind = int(location[2])-1
+                    num_loc = col_ind*6 + row_ind
+                elif location[0] == 's':
+                    col_ind = 5-(ord(location[1]) - 65 ) #we're using ASCII here to convert letters to numbers. 'A' = 65, and is on the left
+                    row_ind = int(location[2])-1
+                    num_loc = col_ind*5 + row_ind
             if action_name == "move_vial_to_carousel":
                 print(num_loc)
                 self.move_vial(ciara_disp_rack[num_loc], vial_carousel)
@@ -1043,6 +1064,10 @@ class BatteryRobot(NorthC9):
                     self.move_vial(ciara_disp_rack[num_loc], heatloc)
                     t8.set_temp(1, sub_setting[0])
                     t8.set_temp(0, sub_setting[1])
+            elif action_name == "heat_plate":
+                t8 = T8('B', network = self.network)
+                t8.set_temp(1, sub_setting[0])
+                t8.set_temp(0, sub_setting[1])
 
                 
             elif action_name == "pipette_into_source":
@@ -1083,7 +1108,7 @@ class BatteryRobot(NorthC9):
             elif action_name =="sqdropcast":
                 col_ind = 3-(ord(location[0]) - 65 )
                 row_ind = int(location[1])-1
-                ind = col_ind*4 + row_ind
+                ind = col_ind*8 + row_ind
                 print(ind)
                 drop_loc = heatplate_dropcast[ind]
 
@@ -1092,10 +1117,11 @@ class BatteryRobot(NorthC9):
                 self.goto_safe(carousel_aspirate)
                 self.aspirate_ml(3, sub_setting)
                 self.square_dropcast(position=drop_loc, r=value, volume=sub_setting)
+                self.remove_pipette()
             elif action_name =="stdropcast":
                 col_ind = 3-(ord(location[0]) - 65 )
                 row_ind = int(location[1])-1
-                ind = col_ind*4 + row_ind
+                ind = col_ind*8 + row_ind
                 print(ind)
                 drop_loc = heatplate_dropcast[ind]
 
@@ -1104,7 +1130,23 @@ class BatteryRobot(NorthC9):
                 self.goto_safe(carousel_aspirate)
                 self.aspirate_ml(3, sub_setting)
                 self.star_dropcast(position=drop_loc, r=value, volume=sub_setting)
-            self.goto_safe(safe_zone)
+                self.remove_pipette()
+            elif action_name =="dtdropcast":
+                col_ind = 3-(ord(location[0]) - 65 )
+                row_ind = int(location[1])-1
+                ind = col_ind*8 + row_ind
+                print(ind)
+                drop_loc = heatplate_dropcast[ind]
+
+                self.get_pipette()
+                self.star_dropcast_prep()
+                self.goto_safe(carousel_aspirate)
+                self.aspirate_ml(3, sub_setting)
+                self.dot_dropcast(position=drop_loc, volume=sub_setting)
+                self.remove_pipette()
+            elif action_name =="wait":
+                self.delay(int(value))
+            #self.goto_safe(safe_zone)
 
 
                 

@@ -1,0 +1,1 @@
+[('move_vial_to_carousel', 'dC3', '', '', 'C3 -> Carousel'), ('move_vial_from_carousel', 'dC3', '', '', 'Carousel -> C3')]

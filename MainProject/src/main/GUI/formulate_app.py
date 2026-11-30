@@ -127,10 +127,13 @@ class FormulationEditor:
         self.separator1.place(x=320, y=10, width=20, height=590)
 
         self.resetButton = tk.Button(root, text="Reset", command=self.on_resetButton)
-        self.resetButton.place(x=140, y=20, width=70, height=30)
+        self.resetButton.place(x=110, y=20, width=50, height=30)
 
-        self.dleButton = tk.Button(root, text="Delete Entry", command=self.on_dleButton, font=("Helvetica", 7))
-        self.dleButton.place(x=220, y=20, width=70, height=30)
+        self.dleButton = tk.Button(root, text=  "Delete Entry", command=self.on_dleButton, font=("Helvetica", 7))
+        self.dleButton.place(x=170, y=20, width=70, height=30)
+
+        self.editButton = tk.Button(root, text="Edit", command=lambda: edit_current_selection(self.listbox))
+        self.editButton.place(x=250, y=20, width=50, height=30)
 
         self.formulateButton = tk.Button(root, text="Formulate", command=self.on_formulateButton, font=("Helvetica", 20, "bold"))
         self.formulateButton.place(x=350, y=500, width=330, height=100)
@@ -140,7 +143,7 @@ class FormulationEditor:
         
 
         self.compsLabel = tk.Label(root, text="Procedure", font=("Helvetica", 11, "bold underline"))
-        self.compsLabel.place(x=10, y=20, width=130, height=30)
+        self.compsLabel.place(x=10, y=20, width=100, height=30)
 
         self.action_frame = tk.Frame(root, relief="groove", bd=2)
         self.action_frame.place(x=350, y=20, width=330, height=460)
@@ -182,7 +185,7 @@ class FormulationEditor:
         self.placeholder0 = tk.Button(self.action_frame, text="Heat Vials", command=lambda: heat_vial_popup())
         self.placeholder0.place(x=220, y=50, width=90, height=70)
 
-        self.placeholder1 = tk.Button(self.action_frame, text="placeholder", command=lambda: print("nothing here yet"))
+        self.placeholder1 = tk.Button(self.action_frame, text="Heat Dropcast \nPlate", command=lambda: heat_plate_popup())
         self.placeholder1.place(x=220, y=130, width=90, height=70)
 
         self.placeholder2 = tk.Button(self.action_frame, text="placeholder", command=lambda: print("nothing here yet"))
@@ -194,6 +197,85 @@ class FormulationEditor:
         self.placeholder4 = tk.Button(self.action_frame, text="placeholder", command=lambda: print("nothing here yet"))
         self.placeholder4.place(x=220, y=370, width=90, height=70)
 
+        def edit_current_selection(lb):
+            selected_idx = lb.curselection()[0]
+            #print(self.list_of_components[selected_idx])
+            func = str(self.list_of_components[selected_idx][0])
+
+            #this should contain pairs as [name_of_popup_function, first_entry_of_associated_entry_in_self.list_of_components]
+            function_cmd_map = [
+                ["move_to_carousel_popup", "move_vial_to_carousel"],
+                ["move_from_carousel_popup", "move_vial_from_carousel"], 
+                ["dropcast_popup", "sqdropcast"],
+                ["dropcast_popup", "stdropcast"],
+                ["dropcast_popup", "dtdropcast"],
+                ["sonicate_popup", "sonicate_vial"], 
+                ["add_liquid_popup", "pipette_into_carousel"],
+                ["pipette_into_source_popup", "pipette_into_source"],
+                ["heat_plate_popup", "heat_plate"],
+                ["heat_vial_popup", "heat_vial"]
+            ]
+            # function_cmd_dict = {
+            #     "move_vial_to_carousel": "move_to_carousel_popup",
+            #     "move_vial_from_carousel": "move_from_carousel_popup",
+            #     "sqdropcast": "dropcast_popup",
+            #     "stdropcast": "dropcast_popup",
+            #     "dtdropcast": "dropcast_popup",
+            #     "sonicate_vial": "sonicate_popup()",
+            #     "pipette_into_carousel": "add_liquid_popup()",
+            #     "pipette_into_source": "pipette_into_source_popup()",
+            #     "heat_plate": "heat_plate_popup()",
+            #     "heat_vial": "heat_vial_popup()"
+            # }
+            function_cmd_dict = {
+                "move_vial_to_carousel": move_to_carousel_popup,
+                "move_vial_from_carousel": move_from_carousel_popup,
+                "sqdropcast": dropcast_popup,
+                "stdropcast": dropcast_popup,
+                "dtdropcast": dropcast_popup,
+                "sonicate_vial": sonicate_popup,
+                "pipette_into_carousel": add_liquid_popup,
+                "pipette_into_source": pipette_into_source_popup,
+                "heat_plate": heat_plate_popup,
+                "heat_vial": heat_vial_popup
+            }
+            #print(self.list_of_components[selected_idx][0])
+            #print(list(function_cmd_dict.values()))
+            #dropcast_popup()
+            #f = getattr(self, function_cmd_dict[self.list_of_components[selected_idx][0]])
+            #f
+            #dropcast_popup()
+            #eval("dropcast_popup()")
+
+            eval(f"{func}()", {}, function_cmd_dict)
+            self.listbox.delete(selected_idx)
+            print(self.listbox.get(0, self.listbox.size()))
+            move_loc(self.listbox, self.listbox.size()-1, -1*((self.listbox.size()-1)-selected_idx))
+            
+            
+
+
+        def move_loc(lb, loc, direction):
+            try:
+                # Get selected item index
+                selected_idx = loc
+                new_idx = selected_idx + direction
+                
+                # Check bounds
+                if 0 <= new_idx < lb.size():
+                    val = lb.get(selected_idx)
+                    list_val = self.list_of_components[selected_idx]
+                    self.list_of_components.pop(selected_idx)
+                    self.list_of_components.insert(new_idx, list_val)
+                    lb.delete(selected_idx)
+                    lb.insert(new_idx, val)
+                    lb.selection_set(new_idx)
+
+                    #print(self.list_of_components)
+                    
+                    
+            except IndexError:
+                pass # No item selected
         
         def move(lb, direction):
             try:
@@ -217,9 +299,11 @@ class FormulationEditor:
             except IndexError:
                 pass # No item selected
 
+
         
         def move_to_carousel_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Move Vial To Carousel")
             popup.geometry("500x420")
 
@@ -269,9 +353,12 @@ class FormulationEditor:
             self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
             self.close_button.place(x=350-xshift, y=380, width=250, height=30)
 
+            self.root.wait_window(popup)
+
 
         def move_from_carousel_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Move Vial From Carousel")
             popup.geometry("500x420")
 
@@ -321,10 +408,13 @@ class FormulationEditor:
             self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
             self.close_button.place(x=350-xshift, y=380, width=250, height=30)
 
+            self.root.wait_window(popup)
+
         def dropcast_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Dropcast")
-            popup.geometry("420x380")
+            popup.geometry("420x510")
 
             xshift = 300
             yshift = 50
@@ -343,18 +433,21 @@ class FormulationEditor:
             self.loc.place(x=270, y=20, width=100, height=30)
             ToolTip(self.loc, "Location; like \"A1\"")
 
-            self.star_radio = tk.Radiobutton(popup, text="Star", variable=self.dropcast_type, value="1")
+            self.star_radio = tk.Radiobutton(popup, text="Figure-8", variable=self.dropcast_type, value="1")
             self.star_radio.place(x=600-xshift, y=70, width=80, height=26)
 
             self.square_radio = tk.Radiobutton(popup, text="Square", variable=self.dropcast_type, value="0")
             self.square_radio.place(x=600-xshift, y=100, width=80, height=26)
 
+            self.spot_radio = tk.Radiobutton(popup, text="Dot", variable=self.dropcast_type, value="2")
+            self.spot_radio.place(x=600-xshift, y=130, width=80, height=26)
+
             #we are copying the heat rack location picking code here from heat_vial_popup
             self.heat_rack = tk.LabelFrame(popup, text="Heating Rack Dropcast Grid", bg="#f6f7fe", relief="groove")
-            self.heat_rack.place(x=50, y=60, width=250, height=200)
+            self.heat_rack.place(x=50, y=60, width=250, height=330)
                         
             COLS = ["A", "B", "C", "D"]
-            ROWS = ["1", "2", "3", "4"]
+            ROWS = ["1", "2", "3", "4", "5", "6", "7", "8"]
 
             for col_idx, col_label in enumerate(COLS):
                 header = tk.Label(self.heat_rack, text=col_label, font=("Arial", 10, "bold"))
@@ -381,10 +474,11 @@ class FormulationEditor:
                     rb.grid(row=r_idx + 1, column=c_idx + 1, padx=5, pady=5)
 
             self.addButton = tk.Button(popup, text="Add", command=self.on_dropcast_button)
-            self.addButton.place(x=350-xshift, y=280, width=250, height=30)
+            self.addButton.place(x=350-xshift, y=410, width=250, height=30)
             
             self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
-            self.close_button.place(x=350-xshift, y=320, width=250, height=30)
+            self.close_button.place(x=350-xshift, y=450, width=250, height=30)
+            self.root.wait_window(popup)
 
         def filtration_popup():
             #TODO add filtration stuff. 
@@ -394,6 +488,7 @@ class FormulationEditor:
             and it should send all of the lists and values needed back to the robot to perform actions!
             """
             popup = tk.Toplevel(root)
+            
             popup.title("Vacuum Filter")
             popup.geometry("470x370")
 
@@ -481,12 +576,14 @@ class FormulationEditor:
 
             def on_close_button(self):
                 pass
+            self.root.wait_window(popup)
 
             
 
 
         def save_routine_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Save Routine")
             popup.geometry("420x150")
 
@@ -503,6 +600,7 @@ class FormulationEditor:
             
             self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
             self.close_button.place(x=50, y=100, width=250, height=30)
+            self.root.wait_window(popup)
 
         def load_routine_popup():
             
@@ -529,6 +627,7 @@ class FormulationEditor:
 
         def sonicate_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Carousel to Sonicator")
             popup.geometry("560x505")
 
@@ -577,14 +676,18 @@ class FormulationEditor:
                 x=65, y=450, width=210, height=30)
             tk.Button(popup, text="Close", command=popup.destroy).place(
                 x=295, y=450, width=200, height=30)
+            self.root.wait_window(popup)
 
         def resposition_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Reposition Vial")
             popup.geometry("1000x500")
+            self.root.wait_window(popup)
         
         def add_liquid_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Pipette Liquid into Carousel")
             popup.geometry("420x420")
             xshift = 300
@@ -685,9 +788,11 @@ class FormulationEditor:
             self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
             self.close_button.place(x=350-xshift, y=380, width=250, height=30)
             #close_button.pack(pady=10)
+            self.root.wait_window(popup)
         
         def pipette_into_source_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Pipette Liquid from Carousel into Source")
             popup.geometry("420x420")
             xshift = 300
@@ -749,9 +854,37 @@ class FormulationEditor:
             self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
             self.close_button.place(x=350-xshift, y=380, width=250, height=30)
             #close_button.pack(pady=10)
+            self.root.wait_window(popup)
+
+        def heat_plate_popup():
+            popup = tk.Toplevel(root)
+            
+            popup.title("Heat Dropcast Plate")
+            popup.geometry("300x180")
+            xshift = 25
+            yshift = 50
+            self.heat_rack_0_label = tk.Label(popup, text="Upper Rack Temp.", font=("Arial", 10))
+            self.heat_rack_0_label.place(x=50-xshift, y=50-yshift, width=120, height=30)
+            self.heat_rack_0_entry = tk.Entry(popup, textvariable=self.heat_rack_0_temp)
+            self.heat_rack_0_entry.place(x=50-xshift, y=80-yshift, width=120, height=30)
+            ToolTip(self.heat_rack_0_entry, "Temperature in degrees Celsius, like 60")
+
+            self.heat_rack_1_label = tk.Label(popup, text="Lower Rack Temp.", font=("Arial", 10))
+            self.heat_rack_1_label.place(x=180-xshift, y=50-yshift, width=120, height=30)
+            self.heat_rack_1_entry = tk.Entry(popup, textvariable=self.heat_rack_1_temp)
+            self.heat_rack_1_entry.place(x=180-xshift, y=80-yshift, width=120, height=30)
+            ToolTip(self.heat_rack_1_entry, "Temperature in degrees Celsius, like 60")
+
+            self.addButton = tk.Button(popup, text="Add", command=self.on_heat_plate)
+            self.addButton.place(x=50-xshift, y=120-yshift, width=250, height=30)
+            
+            self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
+            self.close_button.place(x=50-xshift, y=160-yshift, width=250, height=30)
+            self.root.wait_window(popup)
 
         def heat_vial_popup():
             popup = tk.Toplevel(root)
+            
             popup.title("Heat vial")
             popup.geometry("1000x420")
 
@@ -854,6 +987,7 @@ class FormulationEditor:
             
             self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
             self.close_button.place(x=50, y=380, width=250, height=30)
+            self.root.wait_window(popup)
 
 
         self.listbox = tk.Listbox(root)
@@ -905,6 +1039,17 @@ class FormulationEditor:
             self.heat_rack_0_entry.delete(0, tk.END)
             self.heat_rack_1_entry.delete(0, tk.END)
         pass
+
+    def on_heat_plate(self):
+        rack0temp = float(self.heat_rack_0_temp.get())
+        rack1temp = float(self.heat_rack_1_temp.get())
+
+
+        self.list_of_components.append(("heat_plate", "", "", [rack0temp, rack1temp], f"Set H0@ {rack0temp}C, H1@ {rack1temp}C"))
+        self.listbox.insert("end", f"Set H0@ {rack0temp}C, H1@ {rack1temp}C")
+        self.heat_rack_0_entry.delete(0, tk.END)
+        self.heat_rack_1_entry.delete(0, tk.END)
+        
 
     def on_addButton(self):
         
@@ -988,6 +1133,7 @@ class FormulationEditor:
         self.loc.delete(0, tk.END)
 
     def on_filtration_button(self):
+        #this doesn't work yet
         rad = float(self.dropcast_radius.get())
         vol = float(self.dropcast_volume.get())
         drop_type = int(self.dropcast_type.get())
@@ -1006,11 +1152,14 @@ class FormulationEditor:
         vol = float(self.dropcast_volume.get())
         drop_type = int(self.dropcast_type.get())
         if drop_type == 0:
-            self.list_of_components.append(("sqdropcast",loc, rad, vol, f"Square dropcast: r={rad}, v={vol}"))
-            self.listbox.insert("end", f"Square dropcast: r={rad}, v={vol}")
+            self.list_of_components.append(("sqdropcast",loc, rad, vol, f"Square dropcast, {loc}: r={rad}, v={vol}"))
+            self.listbox.insert("end", f"Square dropcast, {loc}: r={rad}, v={vol}")
         if drop_type == 1:
-                self.list_of_components.append(("stdropcast",loc, rad, vol, f"Star dropcast: r={rad}, v={vol}"))
-                self.listbox.insert("end", f"Star dropcast: r={rad}, v={vol}")
+                self.list_of_components.append(("stdropcast",loc, rad, vol, f"Star dropcast, {loc}: r={rad}, v={vol}"))
+                self.listbox.insert("end", f"Star dropcast, {loc}: r={rad}, v={vol}")
+        if drop_type == 2:
+                self.list_of_components.append(("dtdropcast",loc, rad, vol, f"Dot dropcast, {loc}: v={vol}"))
+                self.listbox.insert("end", f"Dot dropcast, {loc}: v={vol}")
         self.rad.delete(0, tk.END)
         self.vol.delete(0, tk.END)
         self.loc.delete(0, tk.END)
@@ -1057,8 +1206,7 @@ class FormulationEditor:
 
     def on_dleButton(self):
         self.listbox.delete(self.listbox.curselection()[0])
-        
-        pass
+
 
     def on_formulateButton(self):
         self.robot.formulate_in_order(self.list_of_components)
