@@ -651,8 +651,12 @@ class BatteryRobot(NorthC9):
         self.goto_safe(captured_position)
         print(captured_position)
 
-    def star_dropcast(self, position, volume = 0.5, r=4, squish_factor=0.6, pump_id = 3):
+    def star_dropcast(self, position, volume = 0.5, r=4, squish_factor=0.6, pump_id = 3, extra_aspiration = 0.1):
+        #check dot_dropcast for note on extra_aspiration
+        self.goto(carousel_dispense)
+        self.aspirate_ml(pump_id, extra_aspiration)
         self.goto_safe(position)
+        self.dispense_ml(pump_id, extra_aspiration)
 
         pos_cts = self.get_robot_positions()
         pos_xyz = list(self.n9_fk(pos_cts[0], pos_cts[1], pos_cts[2]))
@@ -703,9 +707,13 @@ class BatteryRobot(NorthC9):
         self.home_pump(pump_id)
             #self.pump_helper(length=1250/num_steps, draw=True, pump_address=3,suppress=True) 
 
-    def square_dropcast(self, position, volume = 0.5, r=10, pump_id = 3):
+    def square_dropcast(self, position, volume = 0.5, r=10, pump_id = 3, extra_aspiration = 0.1):
+        #check dot_dropcast for note on extra_aspiration
         r = r*(4/10) # converts from the pretty meaninglesss units given to mm. So r=10 gives a square with side length roughly equal 10mm
+        self.goto(carousel_dispense)
+        self.aspirate_ml(pump_id, extra_aspiration)
         self.goto_safe(position)
+        self.dispense_ml(pump_id, extra_aspiration)
 
         pos_cts = self.get_robot_positions()
         pos_xyz = list(self.n9_fk(pos_cts[0], pos_cts[1], pos_cts[2]))
@@ -813,8 +821,14 @@ class BatteryRobot(NorthC9):
         self.goto_safe(dropcast_aspirate)
         self.home_pump(pump_id)
 
-    def dot_dropcast(self, position, volume = 0.5, pump_id = 3):
+    def dot_dropcast(self, position, volume = 0.5, pump_id = 3, extra_aspiration = 0.1):
+        #note on extra_aspiration: sometimes when pipetting fluids with a low surface tension, it is useful
+        #   to suck it a bit further into the pipette so that it doesn't form a drop and fall during transport
+        #   extra_aspiration says how much it will suck up to prevent this.
+        self.goto(carousel_dispense)
+        self.aspirate_ml(pump_id, extra_aspiration)
         self.goto_safe(position)
+        self.dispense_ml(pump_id, extra_aspiration)
 
         pos_cts = self.get_robot_positions()
         pos_xyz = list(self.n9_fk(pos_cts[0], pos_cts[1], pos_cts[2]))
@@ -1036,6 +1050,11 @@ class BatteryRobot(NorthC9):
                 print(num_loc)
                 self.open_clamp()
                 self.move_vial(vial_carousel, ciara_disp_rack[num_loc])
+            elif action_name == "swap_pip":
+                self.remove_pipette()
+                self.get_pipette()
+            elif action_name == "remove_pip":
+                self.remove_pipette()
             elif action_name == "heat_vial":
                 heatloc = heatplate_official[0]
 
@@ -1112,12 +1131,10 @@ class BatteryRobot(NorthC9):
                 print(ind)
                 drop_loc = heatplate_dropcast[ind]
 
-                self.get_pipette()
                 self.star_dropcast_prep()
                 self.goto_safe(carousel_aspirate)
                 self.aspirate_ml(3, sub_setting)
                 self.square_dropcast(position=drop_loc, r=value, volume=sub_setting)
-                self.remove_pipette()
             elif action_name =="stdropcast":
                 col_ind = 3-(ord(location[0]) - 65 )
                 row_ind = int(location[1])-1
@@ -1125,12 +1142,10 @@ class BatteryRobot(NorthC9):
                 print(ind)
                 drop_loc = heatplate_dropcast[ind]
 
-                self.get_pipette()
                 self.star_dropcast_prep()
                 self.goto_safe(carousel_aspirate)
                 self.aspirate_ml(3, sub_setting)
                 self.star_dropcast(position=drop_loc, r=value, volume=sub_setting)
-                self.remove_pipette()
             elif action_name =="dtdropcast":
                 col_ind = 3-(ord(location[0]) - 65 )
                 row_ind = int(location[1])-1
@@ -1138,12 +1153,10 @@ class BatteryRobot(NorthC9):
                 print(ind)
                 drop_loc = heatplate_dropcast[ind]
 
-                self.get_pipette()
                 self.star_dropcast_prep()
                 self.goto_safe(carousel_aspirate)
                 self.aspirate_ml(3, sub_setting)
-                self.dot_dropcast(position=drop_loc, volume=sub_setting)
-                self.remove_pipette()
+                self.dot_dropcast(position=drop_loc, volume=sub_setting, extra_aspiration=0.1)
             elif action_name =="wait":
                 self.delay(int(value))
             #self.goto_safe(safe_zone)

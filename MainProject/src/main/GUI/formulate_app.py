@@ -188,10 +188,10 @@ class FormulationEditor:
         self.placeholder1 = tk.Button(self.action_frame, text="Heat Dropcast \nPlate", command=lambda: heat_plate_popup())
         self.placeholder1.place(x=220, y=130, width=90, height=70)
 
-        self.placeholder2 = tk.Button(self.action_frame, text="placeholder", command=lambda: print("nothing here yet"))
+        self.placeholder2 = tk.Button(self.action_frame, text="New Pipette", command=lambda: self.add_pipette_swap())
         self.placeholder2.place(x=220, y=210, width=90, height=70)
 
-        self.placeholder3 = tk.Button(self.action_frame, text="placeholder", command=lambda: print("nothing here yet"))
+        self.placeholder3 = tk.Button(self.action_frame, text="Discard \nPipette", command=lambda: self.remove_pipette())
         self.placeholder3.place(x=220, y=290, width=90, height=70)
 
         self.placeholder4 = tk.Button(self.action_frame, text="placeholder", command=lambda: print("nothing here yet"))
@@ -246,8 +246,9 @@ class FormulationEditor:
             #f
             #dropcast_popup()
             #eval("dropcast_popup()")
-
+            self.list_of_components.pop(selected_idx)
             eval(f"{func}()", {}, function_cmd_dict)
+            
             self.listbox.delete(selected_idx)
             print(self.listbox.get(0, self.listbox.size()))
             move_loc(self.listbox, self.listbox.size()-1, -1*((self.listbox.size()-1)-selected_idx))
@@ -600,7 +601,7 @@ class FormulationEditor:
             
             self.close_button = tk.Button(popup, text="Close", command=popup.destroy)
             self.close_button.place(x=50, y=100, width=250, height=30)
-            self.root.wait_window(popup)
+            #self.root.wait_window(popup)
 
         def load_routine_popup():
             
@@ -1015,7 +1016,13 @@ class FormulationEditor:
 
     def on_arbitrary_move(self):
         pass
-
+    def add_pipette_swap(self):
+        self.list_of_components.append(("swap_pip", "", "", "", "Get new pipette"))
+        self.listbox.insert("end", "Get new pipette")
+    def remove_pipette(self):
+        self.list_of_components.append(("remove_pip", "", "", "", "Discard pipette"))
+        self.listbox.insert("end", "Discard pipette")
+        
     def on_heat_vial(self):
 
         grab_loc = self.dispense_position.get()
@@ -1205,7 +1212,10 @@ class FormulationEditor:
         pass
 
     def on_dleButton(self):
-        self.listbox.delete(self.listbox.curselection()[0])
+        x = self.listbox.curselection()[0]
+        self.listbox.delete(x)
+        print(x)
+        self.list_of_components.pop(x)
 
 
     def on_formulateButton(self):
